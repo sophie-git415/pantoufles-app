@@ -337,7 +337,7 @@ function LandingPage({ setCurrentPage }) {
               <h2 className="text-5xl md:text-6xl font-bold text-gray-800 mb-6 leading-tight">
                 Bienvenue chez{" "}
                 <span className="bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">
-                  PANTOUFLES
+                  LimoServices
                 </span>
               </h2>
               <p className="text-xl text-gray-700 mb-8">
