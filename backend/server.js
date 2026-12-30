@@ -1,8 +1,8 @@
-const express = require('express');
-const cors = require('cors');
-const dotenv = require('dotenv');
-const Anthropic = require('@anthropic-ai/sdk');
-const { Resend } = require('resend');
+const express = require("express");
+const cors = require("cors");
+const dotenv = require("dotenv");
+const Anthropic = require("@anthropic-ai/sdk");
+const { Resend } = require("resend");
 
 dotenv.config();
 
@@ -10,28 +10,34 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(cors());
+const allowedOrigins = [
+  "https://limoservices-limoges.fr",
+  "https://www.limoservices-limoges.fr",
+  "https://pantoufles-app.vercel.app",
+  "http://localhost:3000",
+];
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Initialiser le client Anthropic
 const anthropic = new Anthropic({
-    apiKey: process.env.CLAUDE_API_KEY
+  apiKey: process.env.CLAUDE_API_KEY,
 });
 
 // Initialiser le client Resend
-const resend = new Resend(process.env.RESEND_API_KEY);  // ← AJOUTEZ CETTE LIGNE
+const resend = new Resend(process.env.RESEND_API_KEY); // ← AJOUTEZ CETTE LIGNE
 
 // ===== ENDPOINT CLAUDE CHAT =====
-app.post('/api/chat', async (req, res) => {
-    try {
-        const { message } = req.body;
+app.post("/api/chat", async (req, res) => {
+  try {
+    const { message } = req.body;
 
-        if (!message) {
-            return res.status(400).json({ error: 'Message requis' });
-        }
+    if (!message) {
+      return res.status(400).json({ error: "Message requis" });
+    }
 
-        // Système prompt pour Claude (spécifique à PANTOUFLES)
-        const systemPrompt = `Tu es Claude, l'assistant virtuel de PANTOUFLES - Service Adhoc.
+    // Système prompt pour Claude (spécifique à PANTOUFLES)
+    const systemPrompt = `Tu es Claude, l'assistant virtuel de PANTOUFLES - Service Adhoc.
 
 PANTOUFLES propose les services suivants :
 🧹 Ménage - Nettoyage complet de l'intérieur
@@ -59,67 +65,66 @@ Philosophie PANTOUFLES : "Même une pantoufle moche a sa place dans la maison"
 
 Sois toujours courtois, utile et bienveillant dans tes réponses.`;
 
-        const message_response = await anthropic.messages.create({
-            model: process.env.CLAUDE_MODEL || 'claude-sonnet-5',
-            max_tokens: 1024,
-            system: systemPrompt,
-            messages: [
-                {
-                    role: 'user',
-                    content: message
-                }
-            ]
-        });
+    const message_response = await anthropic.messages.create({
+      model: process.env.CLAUDE_MODEL || "claude-sonnet-5",
+      max_tokens: 1024,
+      system: systemPrompt,
+      messages: [
+        {
+          role: "user",
+          content: message,
+        },
+      ],
+    });
 
-        const reply = message_response.content[0].text;
+    const reply = message_response.content[0].text;
 
-        res.json({
-            success: true,
-            reply: reply
-        });
-
-    } catch (error) {
-        console.error('Erreur Claude:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Erreur lors de la communication avec Claude'
-        });
-    }
+    res.json({
+      success: true,
+      reply: reply,
+    });
+  } catch (error) {
+    console.error("Erreur Claude:", error);
+    res.status(500).json({
+      success: false,
+      error: "Erreur lors de la communication avec Claude",
+    });
+  }
 });
 
 // ===== ENDPOINT GOOGLE MAPS API KEY =====
-app.get('/api/maps-key', (req, res) => {
-    try {
-        res.json({
-            success: true,
-            mapsKey: process.env.GOOGLE_MAPS_API_KEY
-        });
-    } catch (error) {
-        console.error('Erreur Maps:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Erreur lors de la récupération de la clé Maps'
-        });
-    }
+app.get("/api/maps-key", (req, res) => {
+  try {
+    res.json({
+      success: true,
+      mapsKey: process.env.GOOGLE_MAPS_API_KEY,
+    });
+  } catch (error) {
+    console.error("Erreur Maps:", error);
+    res.status(500).json({
+      success: false,
+      error: "Erreur lors de la récupération de la clé Maps",
+    });
+  }
 });
 // ===== ENDPOINT NOTIFICATIONS EMAIL =====
-app.post('/api/send-notification', async (req, res) => {
-    try {
-        const { type, data } = req.body;
+app.post("/api/send-notification", async (req, res) => {
+  try {
+    const { type, data } = req.body;
 
-        if (!type || !data) {
-            return res.status(400).json({
-                success: false,
-                error: 'Type et données requis'
-            });
-        }
+    if (!type || !data) {
+      return res.status(400).json({
+        success: false,
+        error: "Type et données requis",
+      });
+    }
 
-        // Créer le contenu de l'email selon le type
-        const isClient = type === 'CLIENT';
-        const emoji = isClient ? '👤' : '🦺';
-        const typeLabel = isClient ? 'NOUVEAU CLIENT' : 'NOUVEL INTERVENANT';
+    // Créer le contenu de l'email selon le type
+    const isClient = type === "CLIENT";
+    const emoji = isClient ? "👤" : "🦺";
+    const typeLabel = isClient ? "NOUVEAU CLIENT" : "NOUVEL INTERVENANT";
 
-        const htmlContent = `
+    const htmlContent = `
             <!DOCTYPE html>
             <html>
             <head>
@@ -145,32 +150,44 @@ app.post('/api/send-notification', async (req, res) => {
                         <p>Une nouvelle inscription vient d'être enregistrée sur PANTOUFLES !</p>
                         
                         <div class="info-row">
-                            <span class="label">📝 Nom :</span> ${data.nom || 'Non renseigné'}
+                            <span class="label">📝 Nom :</span> ${data.nom || "Non renseigné"}
                         </div>
                         <div class="info-row">
-                            <span class="label">📧 Email :</span> ${data.email || 'Non renseigné'}
+                            <span class="label">📧 Email :</span> ${data.email || "Non renseigné"}
                         </div>
                         <div class="info-row">
-                            <span class="label">📞 Téléphone :</span> ${data.telephone || 'Non renseigné'}
+                            <span class="label">📞 Téléphone :</span> ${data.telephone || "Non renseigné"}
                         </div>
-                        ${data.adresse ? `
+                        ${
+                          data.adresse
+                            ? `
                         <div class="info-row">
                             <span class="label">📍 Adresse :</span> ${data.adresse}
                         </div>
-                        ` : ''}
-                        ${data.services ? `
+                        `
+                            : ""
+                        }
+                        ${
+                          data.services
+                            ? `
                         <div class="info-row">
                             <span class="label">🛠️ Services :</span> ${data.services}
                         </div>
-                        ` : ''}
-                        ${data.message ? `
+                        `
+                            : ""
+                        }
+                        ${
+                          data.message
+                            ? `
                         <div class="info-row">
                             <span class="label">💬 Message :</span> ${data.message}
                         </div>
-                        ` : ''}
+                        `
+                            : ""
+                        }
                         
                         <div class="info-row">
-                            <span class="label">🕐 Date :</span> ${new Date().toLocaleString('fr-FR')}
+                            <span class="label">🕐 Date :</span> ${new Date().toLocaleString("fr-FR")}
                         </div>
                         
                         <div class="footer">
@@ -183,49 +200,42 @@ app.post('/api/send-notification', async (req, res) => {
             </html>
         `;
 
-        // Envoyer l'email
-        const emailResult = await resend.emails.send({
-            from: 'PANTOUFLES <onboarding@resend.dev>',  // Adresse par défaut Resend
-            to: process.env.NOTIFICATION_EMAIL,
-            subject: `🔔 ${typeLabel} - PANTOUFLES`,
-            html: htmlContent
-        });
+    // Envoyer l'email
+    const emailResult = await resend.emails.send({
+      from: "PANTOUFLES <onboarding@resend.dev>", // Adresse par défaut Resend
+      to: process.env.NOTIFICATION_EMAIL,
+      subject: `🔔 ${typeLabel} - PANTOUFLES`,
+      html: htmlContent,
+    });
 
-        console.log('✅ Email envoyé:', emailResult);
+    console.log("✅ Email envoyé:", emailResult);
 
-        res.json({
-            success: true,
-            message: 'Notification envoyée',
-            emailId: emailResult.id
-        });
-
-    } catch (error) {
-        console.error('❌ Erreur envoi email:', error);
-        res.status(500).json({
-            success: false,
-            error: 'Erreur lors de l\'envoi de la notification'
-        });
-    }
+    res.json({
+      success: true,
+      message: "Notification envoyée",
+      emailId: emailResult.id,
+    });
+  } catch (error) {
+    console.error("❌ Erreur envoi email:", error);
+    res.status(500).json({
+      success: false,
+      error: "Erreur lors de l'envoi de la notification",
+    });
+  }
 });
 
-
-
-
-
-
-
 // ===== ENDPOINT DE TEST =====
-app.get('/api/health', (req, res) => {
-    res.json({
-        success: true,
-        message: 'Backend PANTOUFLES OK ✅',
-        timestamp: new Date().toISOString()
-    });
+app.get("/api/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "Backend PANTOUFLES OK ✅",
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // ===== DÉMARRER LE SERVEUR =====
 app.listen(PORT, () => {
-    console.log(`
+  console.log(`
 ╔════════════════════════════════════╗
 ║   🩴 PANTOUFLES Backend Démarré   ║
 ╠════════════════════════════════════╣
